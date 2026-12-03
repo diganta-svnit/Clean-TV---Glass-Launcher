@@ -82,6 +82,9 @@ public class MainActivity extends Activity {
     private final List<GlassFrame> panes = new ArrayList<>();
     /** Pills, clock and tray: faded out while All apps is open, so no glass shows under glass. */
     private final List<View> homeLayers = new ArrayList<>();
+    /** Rabbit Ears under the clock, and the sampler that tells it how awake the TV is. */
+    private TvBuddy buddy;
+    private Readiness readiness;
     private float dp;
     private int screenW, screenH;
     private SharedPreferences prefs;
@@ -254,12 +257,14 @@ public class MainActivity extends Activity {
         loadApps();
         updateWallpaper();
         if (System.currentTimeMillis() - weatherAt > 30 * 60 * 1000L) fetchWeather();
+        readiness.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         unregisterReceiver(tick);
+        readiness.stop();
     }
 
     @Override
@@ -283,6 +288,7 @@ public class MainActivity extends Activity {
         } catch (RuntimeException ignored) {
         }
         ui.removeCallbacks(reloadApps);
+        readiness.stop();
         io.shutdownNow();
     }
 
@@ -319,6 +325,15 @@ public class MainActivity extends Activity {
         View clockPane = buildClock();
         homeLayers.add(clockPane);
         root.addView(clockPane, lp(-2, -2, Gravity.TOP | Gravity.END, 0, MARGIN - 4, MARGIN + 4, 0));
+        // The buddy sits in its own host so the home-layer fades (menus, All apps) and its own show/hide
+        // don't fight over one alpha.
+        buddy = new TvBuddy(this);
+        FrameLayout buddyHost = new FrameLayout(this);
+        buddyHost.setClipChildren(false);
+        buddyHost.addView(buddy);
+        homeLayers.add(buddyHost);
+        root.addView(buddyHost, lp(-2, -2, Gravity.TOP | Gravity.END, 0, 112, MARGIN + 2, 0));
+        readiness = new Readiness(ui, io, buddy::setLevel);
         root.addView(buildStacks());
         root.addView(buildTray());
         homeLayers.add(trayHost);
@@ -740,6 +755,7 @@ public class MainActivity extends Activity {
         if (n == state && animate) return;
         int old = state;
         state = n;
+        buddy.setRoom(n == 0); // the tray and stacks move up into its spot in the other states
         if ((old == 0) != (n == 0) || !animate) {
             applySlots();
             fade(row2, n != 0);

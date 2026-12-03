@@ -12,7 +12,8 @@ overlay. Plus `PROMPT.md`: one prompt for a coding agent to debloat an Android T
 Glass Home. Built and tested on a Xiaomi MiTV-AXSO0 (Android TV 9, SDK 28, 1 GB RAM, 1280×720 UI, GLES 2.0).
 
 ## Current state
-Version **0.11** (clearer glass) installed on the owner's TV and pushed (`a6eb149`). Nothing in progress.
+Version **0.12** (Rabbit Ears: a cartoon TV under the clock that shows how awake the TV is after power-on;
+HANDOVER.md §2.0) installed on the owner's TV. Nothing in progress.
 ADB on the TV is closed; the owner must re-enable USB + "MiTV Adb" debugging and accept the prompt.
 
 ## Build (JDK 17, Android SDK 34, AGP 8.5.2, Gradle 8.9, no dependencies)

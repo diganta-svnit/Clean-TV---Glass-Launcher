@@ -24,6 +24,10 @@ behind them, your streaming apps one press away, and what's trending on the apps
   over any app, with a lens-flare head, a light trail and the level beside it; mute dims it to an ember. It
   also works when the sound goes to a soundbar over HDMI ARC, where Android TV hides its own volume bar.
   Switch it off in Settings.
+- **Rabbit Ears.** After power-on, a little cartoon TV under the clock tells you when the TV is ready: "TV is
+  waking up" (busy, expect lag), "TV is stretching" (mostly fine) and "TV is wide awake" (smooth). It reads the
+  system load every 10 seconds, only while Home is on screen, and fades away a few minutes after the TV is
+  wide awake.
 - **Hold OK on any app** for Open, Uninstall and App info.
 - **Inputs** (HDMI and Live TV) and **Settings** pills at the top left. The interface is in English.
 

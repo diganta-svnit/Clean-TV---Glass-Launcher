@@ -18,8 +18,9 @@ zero prior context should be able to continue from here. Read this whole file be
    glass" look: live video wallpaper that follows the time of day and weather, frosted-glass panels, a tray of
    streaming apps, TMDB Trending, Continue watching, a light-streak volume overlay. It runs as Home on the user's
    **Xiaomi Mi TV MiTV-AXSO0** (Android TV 9, 1 GB RAM), after the TV was debloated with **cleanyourtv**.
-2. **State:** everything works. Latest version **0.11** (clearer glass) is installed on the TV and pushed to
-   GitHub (`a6eb149`). No task is half-done. ADB on the TV is **closed** (debugging off, authorisations revoked).
+2. **State:** everything works. Latest version **0.12** (Rabbit Ears, see §2.0) is installed on the TV. Check
+   `git status`/`git log origin/main..` in `glass-repo` to see whether it has been pushed. ADB is closed at the
+   end of every session (debugging off, authorisations revoked).
 3. **Source of truth:** `TV Launcher/glass-repo` (git, public: github.com/diganta-svnit/Clean-TV---Glass-Launcher).
    The user's **device builds** are made from `TV Launcher/cleanyourtv/my-tv/glass-launcher`, a copy kept in sync
    with `rsync` because that location has the user's private `tmdb_key.txt` and `glass.properties` next to it.
@@ -108,6 +109,25 @@ to GitHub **only after the user says so**, and ADB closed at the end of the sess
 ---
 
 ## 2. CURRENT STATE (most important)
+
+### 2.0 Update 2026-12-03: Glass Home 0.12, "Rabbit Ears"
+
+- **What:** a small cartoon TV under the clock (`TvBuddy.java`) with a one-line message: "TV is waking up" (tilted,
+  eyes shut, "z z", navy screen), "TV is stretching" (arms up, yawn, peach screen), "TV is wide awake" (big eyes,
+  smile, sky-blue screen, one hop, fades after 3 min). Hidden in Home states 1–3 (the tray moves into its spot)
+  and when Glass Home starts on an already-settled TV. Never focusable. Drawn from Paths built once (no assets).
+- **Signal (`Readiness.java`):** 1-minute load average from the `uptime` command (apps can't read
+  `/proc/loadavg` on Android 9, but `uptime` uses the sysinfo() syscall), every 10 s, only while Home is
+  resumed. Cut-offs: **≥10 waking, 7.5–10 stretching, <7.5 awake**. Steps one level at a time: 3 calm readings
+  (30 s) to step up, 2 busy ones to step down; after >1 min away from Home the first reading counts directly.
+- **Calibration (two real restarts, 2026-12-03):** load 18.8 at 3 min, 10–11.6 at 4, 7.2–9.1 at 5, then 3–6 in
+  normal use (6.4 while the owner said it felt smooth: on 1 GB, swapping keeps load up). Verified on the TV:
+  "waking up" at 3.9 min, "wide awake" at 7.8 min, gone at 9.7 min. Home idle jank 0%, p90 10 ms, 48 MB.
+- **Restarting the TV over ADB doesn't work on this firmware** (`svc power reboot` → `Killed`, exit 137; the
+  REBOOT intent is refused; a detached `setsid nohup` script didn't reboot either). Ask the owner: Settings →
+  Device Preferences → About → Restart. (Earlier ADB-close reboots probably came from toggling debugging.)
+- Mockups (private, show the city): `cleanyourtv/my-tv/mockups/tv-buddy.html` (chosen: option 1) and
+  `speed-indicator.html` (earlier pill/butter/chai ideas). Boot screenshots: `my-tv/shots/boot*/`.
 
 ### 2.1 Where things stand (2026-11-21, ~22:10 IST)
 
@@ -261,6 +281,8 @@ Other Mac locations: `~/.cleanyourtv/recovery-<ip>-*.json` (cleanyourtv restore 
 | `Tmdb.java` | 201 | TMDB v3 with Bearer read token: watch providers for `REGION`, discover films (last 400 days) and series (aired last 120 days, first aired last 2 years, fallback), interleaved 12+12; where-to-watch; trailer key |
 | `Weather.java` | 121 | Open-Meteo forecast (`MODEL = "ecmwf_ifs025"`), parse current temp/code/wind + sunrise/sunset; `condition()` → clear/cloudy/mist/rain/windy; `timeOfDay()` |
 | `Places.java` | 99 | Open-Meteo geocoding search; recent cities in pref `recentCities` (JSON, max 6) |
+| `Readiness.java` | ~140 | (0.12) TV readiness from the load average via `uptime`, 3 levels with hysteresis |
+| `TvBuddy.java` | ~380 | (0.12) Rabbit Ears view: three moods, crossfade, hop, fade-out; drawn from Paths |
 | `WatchNext.java` | 75 | Reads `TvContract.WatchNextPrograms` (needs READ_TV_LISTINGS) |
 | `Watching.java` | 236 | Merges Watch Next + media history + preview "continue" cards + recent video apps → ≤7 items |
 | `NowPlaying.java` | 128 | Runs `dumpsys media_session` (needs DUMP), parses sessions, upserts into MediaListener's history |
@@ -569,6 +591,8 @@ everything must run in **one detached script** on the TV. Procedure that worked 
 | 29 | Public copy of HANDOVER without private appendix | One file | Repo is public |
 | 30 | ffmpeg from PyPI (imageio-ffmpeg) | Homebrew | User's choice ("PyPI package (Recommended)") |
 | 31 | Use `gh` from a downloaded release with per-command credential helper | Global git credential config, SSH | Leaves global config untouched; GitHub MCP connector failed |
+| 32 | Readiness shown as a cartoon TV ("Rabbit Ears", Morning names) under the clock | Glass pill with bulbs, butter pat, chai cup; Nightcap / Bulb Buddy characters | Owner's choice from mockups |
+| 33 | Readiness from load average with high cut-offs (10 / 7.5) | Load 6 / 3.6; own main-thread run-queue wait (schedstat); heartbeat lag | Calibrated on two real restarts; see §8 #22–23 |
 
 ---
 
@@ -610,6 +634,11 @@ everything must run in **one detached script** on the TV. Procedure that worked 
 20. **Pushing with the GitHub MCP connector** — it failed to connect (auth header error). Use `gh`.
 21. **Early ADB/Settings key sequences in recordings** — each `input keyevent` costs ~0.3–0.5 s; a 22 s recording
     ended before the action. Use longer limits and `pkill -INT screenrecord`.
+22. **Readiness cut-offs at load 6 / 3.6** — on a 1 GB TV the load stays at 5–6.5 in smooth normal use (tasks
+    waiting on swap count), so it said "waking up" while the TV felt smooth. Raised to 10 / 7.5.
+23. **Readiness from our own main thread's CPU wait (`/proc/self/schedstat`)** — stayed ~0.18 ms per turn even
+    at load 18.8, because Android gives the Home screen's thread top priority. Heartbeat lag has the same flaw.
+24. **Rebooting the TV over ADB** — `svc power reboot` is killed (exit 137), the REBOOT intent is refused.
 
 ---
 
@@ -792,6 +821,7 @@ URLs:
 | 05db6a0 | 2026-11-21 | 0.9 app list refreshes on package changes |
 | 3edbfe0 | 2026-11-21 | 0.10 glass tracks (frame-by-frame glass); packs updated |
 | a6eb149 | 2026-11-21 | 0.11 clearer glass |
+| (next) | 2026-12-03 | 0.12 Rabbit Ears readiness buddy under the clock |
 
 Pre-git history (2026-11-15, in `my-tv/glass-launcher` before publishing): phases 1–4 (glass + clock/weather +
 tray + inputs + all apps → video wallpaper → TMDB Trending + Settings → Continue watching), Find with Google
