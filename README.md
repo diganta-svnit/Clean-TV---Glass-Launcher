@@ -6,6 +6,11 @@ behind them, your streaming apps one press away, and what's trending on the apps
 
 ![Home screen](docs/home.jpg)
 
+**Watch the 60-second launch video:** [glass-home-0.12-launch-video.mp4](https://github.com/diganta-svnit/Clean-TV---Glass-Launcher/releases/download/v0.12/glass-home-0.12-launch-video.mp4)
+(Rabbit Ears waking up, the wallpaper following the sun and the weather, Continue watching, the volume light).
+
+[![Launch video](https://github.com/diganta-svnit/Clean-TV---Glass-Launcher/releases/download/v0.12/glass-home-0.12-launch-poster.jpg)](https://github.com/diganta-svnit/Clean-TV---Glass-Launcher/releases/download/v0.12/glass-home-0.12-launch-video.mp4)
+
 ## What you get
 
 - **Live wallpaper.** Twelve looping clips (morning, day, evening, night × clear, cloudy, rain). The launcher
